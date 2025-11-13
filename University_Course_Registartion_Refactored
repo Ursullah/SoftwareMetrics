@@ -1,0 +1,187 @@
+from datetime import datetime                                                       
+class Person:
+    def __init__(self, person_id, name, email, phone=None):
+        self._id = person_id
+        self._name = name
+        self._email = email
+        self._phone = phone
+        self.role = None
+
+    def display_info(self):
+        print(f"ID: {self._id}, Name: {self._name}, Email: {self._email}, Phone: {self._phone}")
+
+    def update_contact(self, email, phone):
+        self._email = email
+        self._phone = phone
+        print(f"{self._name}'s contact updated.")
+
+class Student(Person):
+
+    # Mapping of grades to GPA points
+    GRADE_POINTS = {"A": 4, "B": 3, "C": 2, "D": 1, "E": 0}
+
+    def __init__(self, student_id, name, email, phone=None):
+        super().__init__(student_id, name, email, phone)
+        self.role = "Student"
+        self._courses = []
+        self._grades = {}
+        self._attendance = {}
+        self._last_login = datetime.now()
+
+    def register_course(self, course):
+        if course.code not in [c.code for c in self._courses]:
+            self._courses.append(course)
+            print(f"{self._name} registered for {course.title}")
+        else:
+            print(f"{self._name} already registered for {course.title}")
+
+    def _calculate_gpa(self):
+        if not self._grades:
+            return 0
+        total_points = sum(self.GRADE_POINTS.get(g, 0) for g in self._grades.values())
+        return round(total_points / len(self._grades), 2)
+
+    def _calculate_attendance_rate(self):
+        if not self._attendance:
+            return 0
+        total = sum(len(records) for records in self._attendance.values())
+        attended = sum(sum(1 for r in records if r) for records in self._attendance.values())
+        return round((attended / total) * 100, 1) if total else 0
+
+    def evaluate_performance(self):
+        gpa = self._calculate_gpa()
+        attendance_rate = self._calculate_attendance_rate()
+
+        print(f"GPA: {gpa}, Attendance: {attendance_rate}%")
+        self._display_performance_message(gpa, attendance_rate)
+        return gpa, attendance_rate
+
+    def _display_performance_message(self, gpa, attendance_rate):
+        if gpa >= 3.5 and attendance_rate >= 90:
+            print("Excellent performance!")
+        elif gpa < 2.0 or attendance_rate < 60:
+            print("Warning: Poor performance")
+
+
+
+class Course:
+    def __init__(self, code, title, credit_hours, lecturer=None):
+        self.code = code
+        self.title = title
+        self.credit_hours = credit_hours
+        self.lecturer = lecturer
+        self._students = []
+
+    def enroll_student(self, student):
+        if student not in self._students:
+            self._students.append(student)
+            student.register_course(self)
+            print(f"{student._name} added to {self.title}")
+
+    def get_enrolled_students(self):
+        return self._students
+
+    def display_details(self):
+        lecturer_name = self.lecturer._name if self.lecturer else "TBA"
+        print(f"{self.code}: {self.title}, Credits: {self.credit_hours}, Lecturer: {lecturer_name}")
+        for s in self._students:
+            print(f" - {s._name}")
+
+
+
+class Lecturer(Person):
+    def __init__(self, staff_id, name, email, department):
+        super().__init__(staff_id, name, email)
+        self.role = "Lecturer"
+        self.department = department
+        self._courses = []
+
+    def assign_course(self, course):
+        if course not in self._courses:
+            self._courses.append(course)
+            course.lecturer = self
+            print(f"{self._name} assigned to {course.title}")
+
+    def submit_grade(self, student, course_code, grade):
+        student._grades[course_code] = grade
+
+    def print_summary(self):
+        print(f"Lecturer: {self._name}")
+        for c in self._courses:
+            print(f"Teaching: {c.title} ({len(c.get_enrolled_students())} students)")
+
+
+class Registrar:
+
+    def __init__(self):
+        self._students = []
+        self._courses = []
+        self._lecturers = []
+
+    def add_student(self, student):
+        self._students.append(student)
+
+    def add_course(self, course):
+        self._courses.append(course)
+
+    def add_lecturer(self, lecturer):
+        self._lecturers.append(lecturer)
+
+    def generate_reports(self):
+        print("=== University Report ===")
+        [c.display_details() for c in self._courses]
+        [l.print_summary() for l in self._lecturers]
+        [s.evaluate_performance() for s in self._students]
+
+
+
+class UniversitySystem:
+
+    def __init__(self):
+        self.registrar = Registrar()
+
+    def setup_demo_data(self):
+        # Create courses
+        c1 = Course("CS101", "Intro to Programming", 3)
+        c2 = Course("CS201", "Data Structures", 4)
+
+        # Create lecturer
+        l1 = Lecturer("L001", "Dr. Smith", "smith@uni.com", "CS")
+
+        # Create students
+        s1 = Student("S001", "Alice", "alice@uni.com")
+        s2 = Student("S002", "Bob", "bob@uni.com")
+
+        # Add all entities to registrar
+        self.registrar.add_course(c1)
+        self.registrar.add_course(c2)
+        self.registrar.add_lecturer(l1)
+        self.registrar.add_student(s1)
+        self.registrar.add_student(s2)
+
+        # Assign lecturer and enroll students
+        l1.assign_course(c1)
+        c1.enroll_student(s1)
+        c1.enroll_student(s2)
+
+        # Submit sample grades
+        l1.submit_grade(s1, "CS101", "A")
+        l1.submit_grade(s2, "CS101", "B")
+
+        # Add attendance data
+        s1._attendance["CS101"] = [True, True, False, True]
+        s2._attendance["CS101"] = [True, False, True, False]
+
+    def run_report(self):
+        #Generates and displays all university reports
+        self.registrar.generate_reports()
+
+
+def main():
+  
+    uni = UniversitySystem()
+    uni.setup_demo_data()
+    uni.run_report()
+
+if __name__ == "__main__":
+    main()
